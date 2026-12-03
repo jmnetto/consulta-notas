@@ -12,6 +12,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
+
         * {
             box-sizing: border-box;
         }
@@ -34,6 +35,8 @@
             padding: 40px;
             border-radius: 10px;
             box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.15);
+            position: relative;
+            z-index: 2;
         }
 
         h1 {
@@ -147,6 +150,99 @@
             font-size: 20px;
         }
 
+        /* MENSAGEM DE APROVAÇÃO */
+
+        .mensagem-aprovacao {
+            margin-top: 25px;
+            padding: 20px 12px;
+            background: linear-gradient(135deg, #e8f8ed, #d2f3dc);
+            border: 2px solid #36a65c;
+            border-radius: 10px;
+            text-align: center;
+            animation: aparecer 0.8s ease;
+        }
+
+        .mensagem-aprovacao h3 {
+            margin: 0;
+            color: #218343;
+            font-size: 25px;
+        }
+
+        .mensagem-aprovacao p {
+            margin: 10px 0 0;
+            color: #28663e;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        @keyframes aparecer {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        /* ANIMAÇÃO DOS BALÕES */
+
+        #baloes {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .balao {
+            position: absolute;
+            bottom: -150px;
+            width: 45px;
+            height: 58px;
+            border-radius: 50%;
+            opacity: 0.85;
+            animation: subir linear forwards;
+        }
+
+        .balao::before {
+            content: "";
+            position: absolute;
+            width: 7px;
+            height: 7px;
+            background: inherit;
+            bottom: -3px;
+            left: 19px;
+            transform: rotate(45deg);
+        }
+
+        .balao::after {
+            content: "";
+            position: absolute;
+            width: 1px;
+            height: 65px;
+            background: #999;
+            top: 58px;
+            left: 22px;
+        }
+
+        @keyframes subir {
+            0% {
+                transform: translateY(0) rotate(-8deg);
+            }
+
+            50% {
+                transform: translateY(-55vh) rotate(8deg);
+            }
+
+            100% {
+                transform: translateY(-125vh) rotate(-8deg);
+                opacity: 0;
+            }
+        }
+
         .rodape {
             margin-top: 30px;
             text-align: center;
@@ -155,6 +251,7 @@
         }
 
         @media (max-width: 480px) {
+
             .container {
                 padding: 25px;
             }
@@ -170,247 +267,385 @@
             .linha-situacao strong {
                 font-size: 18px;
             }
+
+            .mensagem-aprovacao h3 {
+                font-size: 22px;
+            }
         }
+
+        @media (prefers-reduced-motion: reduce) {
+            .balao {
+                animation: none;
+                display: none;
+            }
+
+            .mensagem-aprovacao {
+                animation: none;
+            }
+        }
+
     </style>
 </head>
 
 <body>
 
-<div class="container">
+    <!-- Área dos balões -->
+    <div id="baloes" aria-hidden="true"></div>
 
-    <h1>Consulta de Nota</h1>
+    <div class="container">
 
-    <div class="subtitle">
-        Digite seu número de matrícula
+        <h1>Consulta de Nota</h1>
+
+        <div class="subtitle">
+            Digite seu número de matrícula
+        </div>
+
+        <label for="registro">
+            Número de matrícula
+        </label>
+
+        <input
+            type="text"
+            id="registro"
+            maxlength="6"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder=""
+            onkeydown="verificarEnter(event)"
+        >
+
+        <button
+            id="botao"
+            onclick="consultarNota()"
+        >
+            Consultar nota
+        </button>
+
+        <div id="resultado"></div>
+
+        <div class="rodape">
+            Consulta individual de nota
+        </div>
+
     </div>
 
-    <label for="registro">
-        Número de matrícula
-    </label>
 
-    <input
-        type="text"
-        id="registro"
-        maxlength="6"
-        inputmode="numeric"
-        autocomplete="off"
-        placeholder=""
-        onkeydown="verificarEnter(event)"
-    >
+    <script>
 
-    <button
-        id="botao"
-        onclick="consultarNota()"
-    >
-        Consultar nota
-    </button>
+        // ========================================================
+        // CONFIGURAÇÃO DO SUPABASE
+        // ========================================================
 
-    <div id="resultado"></div>
+        const SUPABASE_URL =
+            "https://pkrekhjwzjeiuavtohqz.supabase.co";
 
-    <div class="rodape">
-        Consulta individual de nota
-    </div>
-
-</div>
-
-<script>
-
-    // ========================================================
-    // CONFIGURAÇÃO DO SUPABASE
-    // ========================================================
-
-    const SUPABASE_URL =
-        "https://pkrekhjwzjeiuavtohqz.supabase.co";
-
-    const SUPABASE_PUBLISHABLE_KEY =
-        "sb_publishable__VcEz_agD8ZZxKUsltX4xQ_XaeQRS26";
+        const SUPABASE_PUBLISHABLE_KEY =
+            "sb_publishable__VcEz_agD8ZZxKUsltX4xQ_XaeQRS26";
 
 
-    // ========================================================
-    // CONEXÃO COM O SUPABASE
-    // ========================================================
+        // ========================================================
+        // CONEXÃO COM O SUPABASE
+        // ========================================================
 
-    const supabaseClient =
-        supabase.createClient(
-            SUPABASE_URL,
-            SUPABASE_PUBLISHABLE_KEY
-        );
+        const supabaseClient =
+            supabase.createClient(
+                SUPABASE_URL,
+                SUPABASE_PUBLISHABLE_KEY
+            );
 
 
-    // ========================================================
-    // FUNÇÃO DE CONSULTA
-    // ========================================================
+        // ========================================================
+        // EFEITO DE BALÕES
+        // ========================================================
 
-    async function consultarNota() {
+        function soltarBaloes() {
 
-        const campo =
-            document.getElementById("registro");
+            const areaBaloes =
+                document.getElementById("baloes");
 
-        const resultado =
-            document.getElementById("resultado");
+            areaBaloes.innerHTML = "";
 
-        const botao =
-            document.getElementById("botao");
+            const cores = [
+                "#ff5252",
+                "#ffca28",
+                "#42a5f5",
+                "#ab47bc",
+                "#66bb6a",
+                "#ff7043",
+                "#ec407a"
+            ];
 
-        const registro =
-            campo.value.trim();
+            const quantidade = 28;
 
-        resultado.innerHTML = "";
+            for (let i = 0; i < quantidade; i++) {
 
-        // Verifica campo vazio
-        if (registro === "") {
-            resultado.innerHTML =
-                '<div class="erro">' +
-                'Digite seu número de matrícula.' +
-                '</div>';
+                const balao =
+                    document.createElement("div");
 
-            campo.focus();
-            return;
-        }
+                balao.className = "balao";
 
-        // Verifica se possui somente números
-        if (!/^[0-9]+$/.test(registro)) {
-            resultado.innerHTML =
-                '<div class="erro">' +
-                'Digite somente números.' +
-                '</div>';
+                balao.style.left =
+                    Math.random() * 100 + "%";
 
-            campo.focus();
-            return;
-        }
+                balao.style.backgroundColor =
+                    cores[Math.floor(Math.random() * cores.length)];
 
-        // Desabilita o botão
-        botao.disabled = true;
-        botao.innerText = "Consultando...";
+                balao.style.animationDuration =
+                    (5 + Math.random() * 5) + "s";
 
-        try {
+                balao.style.animationDelay =
+                    (Math.random() * 2) + "s";
 
-            // Consulta o Supabase
-            const { data, error } =
-                await supabaseClient.rpc(
-                    "consultar_nota",
-                    {
-                        p_registro: registro
-                    }
-                );
+                const tamanho =
+                    35 + Math.random() * 25;
 
-            if (error) {
-                console.error(error);
-                throw error;
+                balao.style.width =
+                    tamanho + "px";
+
+                balao.style.height =
+                    (tamanho * 1.3) + "px";
+
+                areaBaloes.appendChild(balao);
+
             }
 
-            // Matrícula não encontrada
-            if (!data || data.length === 0) {
+            // Remove os balões depois da animação
+            setTimeout(function () {
+                areaBaloes.innerHTML = "";
+            }, 12000);
+
+        }
+
+
+        // ========================================================
+        // FORMATAÇÃO DAS NOTAS
+        // ========================================================
+
+        function formatarNota(valor) {
+
+            if (valor === null || valor === undefined) {
+                return "N/A";
+            }
+
+            return Number(valor)
+                .toFixed(2)
+                .replace(".", ",");
+
+        }
+
+
+        // ========================================================
+        // FUNÇÃO DE CONSULTA
+        // ========================================================
+
+        async function consultarNota() {
+
+            const campo =
+                document.getElementById("registro");
+
+            const resultado =
+                document.getElementById("resultado");
+
+            const botao =
+                document.getElementById("botao");
+
+            const registro =
+                campo.value.trim();
+
+            // Limpa resultados anteriores
+            resultado.innerHTML = "";
+
+            document.getElementById("baloes").innerHTML = "";
+
+            // Verifica campo vazio
+            if (registro === "") {
+
                 resultado.innerHTML =
                     '<div class="erro">' +
-                    'Número de matrícula não encontrado.' +
+                    'Digite seu número de matrícula.' +
                     '</div>';
 
+                campo.focus();
                 return;
+
             }
 
-            // Obtém os resultados
-            const aluno = data[0];
+            // Verifica se possui somente números
+            if (!/^[0-9]+$/.test(registro)) {
 
-            // Formata valores numéricos
-            function formatarNota(valor) {
+                resultado.innerHTML =
+                    '<div class="erro">' +
+                    'Digite somente números.' +
+                    '</div>';
 
-                if (valor === null || valor === undefined) {
-                    return "N/A";
+                campo.focus();
+                return;
+
+            }
+
+            // Desabilita o botão
+            botao.disabled = true;
+            botao.innerText = "Consultando...";
+
+            try {
+
+                // Consulta o Supabase
+                const { data, error } =
+                    await supabaseClient.rpc(
+                        "consultar_nota",
+                        {
+                            p_registro: registro
+                        }
+                    );
+
+                if (error) {
+                    console.error(error);
+                    throw error;
                 }
 
-                return Number(valor)
-                    .toFixed(2)
-                    .replace(".", ",");
+                // Matrícula não encontrada
+                if (!data || data.length === 0) {
+
+                    resultado.innerHTML =
+                        '<div class="erro">' +
+                        'Número de matrícula não encontrado.' +
+                        '</div>';
+
+                    return;
+
+                }
+
+                // Obtém os resultados
+                const aluno = data[0];
+
+                const p1 = formatarNota(aluno.p1);
+
+                const p2 = formatarNota(aluno.p2);
+
+                const seminario =
+                    aluno.seminario === null ||
+                    aluno.seminario === undefined ||
+                    aluno.seminario === ""
+                        ? "N/A"
+                        : aluno.seminario === "N/A"
+                            ? "N/A"
+                            : formatarNota(aluno.seminario);
+
+                const media = formatarNota(aluno.media);
+
+                const situacao =
+                    aluno.situacao || "Não informada";
+
+
+                // Verifica se o aluno foi aprovado
+                const aprovado =
+                    situacao.trim().toUpperCase() === "APROVADO";
+
+
+                // Monta a mensagem de aprovação
+                let mensagemAprovacao = "";
+
+                if (aprovado) {
+
+                    mensagemAprovacao = `
+                        <div class="mensagem-aprovacao">
+
+                            <h3>Parabéns! 🎉</h3>
+
+                            <p>
+                                Você foi aprovado!
+                                <br>
+                                Seu esforço e dedicação valeram a pena!
+                            </p>
+
+                        </div>
+                    `;
+
+                }
+
+
+                // Mostra os resultados
+                resultado.innerHTML = `
+
+                    <div class="resultados">
+
+                        <h2>Resultado acadêmico</h2>
+
+                        <div class="linha-resultado">
+                            <span>Nota da P1</span>
+                            <strong>${p1}</strong>
+                        </div>
+
+                        <div class="linha-resultado">
+                            <span>Nota da P2</span>
+                            <strong>${p2}</strong>
+                        </div>
+
+                        <div class="linha-resultado">
+                            <span>Nota do seminário</span>
+                            <strong>${seminario}</strong>
+                        </div>
+
+                        <div class="linha-resultado">
+                            <span>Média antes do exame</span>
+                            <strong>${media}</strong>
+                        </div>
+
+                        <div class="linha-situacao">
+                            <span>Situação</span>
+                            <strong>${situacao}</strong>
+                        </div>
+
+                        ${mensagemAprovacao}
+
+                    </div>
+
+                `;
+
+
+                // Se aprovado, inicia a animação
+                if (aprovado) {
+                    soltarBaloes();
+                }
+
+
+            } catch (error) {
+
+                console.error(error);
+
+                resultado.innerHTML =
+                    '<div class="erro">' +
+                    '<strong>Erro ao realizar a consulta.</strong>' +
+                    '<br><br>' +
+                    'Código: ' + (error.code || "não informado") +
+                    '<br><br>' +
+                    'Mensagem: ' + (error.message || "não informada") +
+                    '</div>';
+
+            } finally {
+
+                // Reativa o botão
+                botao.disabled = false;
+                botao.innerText = "Consultar nota";
+
             }
 
-            const p1 = formatarNota(aluno.p1);
-            const p2 = formatarNota(aluno.p2);
-
-            const seminario =
-                aluno.seminario === null ||
-                aluno.seminario === undefined ||
-                aluno.seminario === ""
-                    ? "N/A"
-                    : aluno.seminario === "N/A"
-                        ? "N/A"
-                        : formatarNota(aluno.seminario);
-
-            const media = formatarNota(aluno.media);
-
-            const situacao =
-                aluno.situacao || "Não informada";
-
-            // Mostra os resultados
-            resultado.innerHTML = `
-                <div class="resultados">
-
-                    <h2>Resultado acadêmico</h2>
-
-                    <div class="linha-resultado">
-                        <span>Nota da P1</span>
-                        <strong>${p1}</strong>
-                    </div>
-
-                    <div class="linha-resultado">
-                        <span>Nota da P2</span>
-                        <strong>${p2}</strong>
-                    </div>
-
-                    <div class="linha-resultado">
-                        <span>Nota do seminário</span>
-                        <strong>${seminario}</strong>
-                    </div>
-
-                    <div class="linha-resultado">
-                        <span>Média antes do exame</span>
-                        <strong>${media}</strong>
-                    </div>
-
-                    <div class="linha-situacao">
-                        <span>Situação</span>
-                        <strong>${situacao}</strong>
-                    </div>
-
-                </div>
-            `;
-
-        } catch (error) {
-
-            console.error(error);
-
-            resultado.innerHTML =
-                '<div class="erro">' +
-                '<strong>Erro ao realizar a consulta.</strong>' +
-                '<br><br>' +
-                'Código: ' + (error.code || "não informado") +
-                '<br><br>' +
-                'Mensagem: ' + (error.message || "não informada") +
-                '</div>';
-
-        } finally {
-
-            // Reativa o botão
-            botao.disabled = false;
-            botao.innerText = "Consultar nota";
-
-        }
-    }
-
-
-    // ========================================================
-    // ENTER TAMBÉM FAZ A CONSULTA
-    // ========================================================
-
-    function verificarEnter(event) {
-
-        if (event.key === "Enter") {
-            consultarNota();
         }
 
-    }
 
-</script>
+        // ========================================================
+        // ENTER TAMBÉM FAZ A CONSULTA
+        // ========================================================
+
+        function verificarEnter(event) {
+
+            if (event.key === "Enter") {
+                consultarNota();
+            }
+
+        }
+
+    </script>
 
 </body>
 </html>
