@@ -1,207 +1,192 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Consulta de Nota</title>
 
     <!-- Biblioteca do Supabase -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-
     <style>
-
         * {
             box-sizing: border-box;
         }
 
-
         body {
             margin: 0;
-            padding: 0;
-
+            padding: 20px;
             min-height: 100vh;
-
             font-family: Arial, Helvetica, sans-serif;
-
             background-color: #f3f3f3;
-
             display: flex;
             justify-content: center;
             align-items: center;
         }
 
-
         .container {
             width: 90%;
             max-width: 450px;
-
             background-color: white;
-
             padding: 40px;
-
             border-radius: 10px;
-
-            box-shadow:
-                0px 4px 15px
-                rgba(0, 0, 0, 0.15);
+            box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.15);
         }
-
 
         h1 {
             margin-top: 0;
             margin-bottom: 10px;
-
             text-align: center;
-
             color: #222;
         }
 
-
         .subtitle {
             margin-bottom: 30px;
-
             text-align: center;
-
             color: #666;
-
             font-size: 15px;
         }
 
-
         label {
             display: block;
-
             margin-bottom: 8px;
-
             font-weight: bold;
-
             color: #333;
         }
 
-
         input {
             width: 100%;
-
             padding: 13px;
-
             font-size: 17px;
-
             border: 1px solid #ccc;
-
             border-radius: 5px;
-
             outline: none;
         }
-
 
         input:focus {
             border-color: #555;
         }
 
-
         button {
             width: 100%;
-
             margin-top: 15px;
-
             padding: 13px;
-
             font-size: 17px;
-
             border: none;
-
             border-radius: 5px;
-
             background-color: #333;
-
             color: white;
-
             cursor: pointer;
         }
-
 
         button:hover {
             background-color: #555;
         }
 
-
         button:disabled {
             background-color: #999;
-
             cursor: wait;
         }
 
-
         #resultado {
             min-height: 30px;
-
             margin-top: 25px;
-
             text-align: center;
         }
-
-
-        .nota {
-            font-size: 28px;
-
-            font-weight: bold;
-
-            color: #222;
-        }
-
 
         .erro {
             font-size: 15px;
-
             color: #b00020;
+            overflow-wrap: anywhere;
         }
 
+        .resultados {
+            margin-top: 30px;
+            text-align: left;
+        }
+
+        .resultados h2 {
+            text-align: center;
+            font-size: 22px;
+            color: #222;
+            margin-bottom: 20px;
+        }
+
+        .linha-resultado {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 10px;
+            border-bottom: 1px solid #ddd;
+            font-size: 16px;
+            color: #333;
+        }
+
+        .linha-resultado strong {
+            font-size: 17px;
+            text-align: right;
+        }
+
+        .linha-situacao {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 20px;
+            padding: 16px;
+            background-color: #f3f3f3;
+            border-radius: 6px;
+            text-align: center;
+            color: #333;
+        }
+
+        .linha-situacao strong {
+            font-size: 20px;
+        }
 
         .rodape {
             margin-top: 30px;
-
             text-align: center;
-
             font-size: 12px;
-
             color: #888;
         }
 
+        @media (max-width: 480px) {
+            .container {
+                padding: 25px;
+            }
+
+            .linha-resultado {
+                font-size: 14px;
+            }
+
+            .linha-resultado strong {
+                font-size: 16px;
+            }
+
+            .linha-situacao strong {
+                font-size: 18px;
+            }
+        }
     </style>
-
 </head>
-
 
 <body>
 
-
 <div class="container">
 
-
-    <h1>
-        Consulta de Nota
-    </h1>
-
+    <h1>Consulta de Nota</h1>
 
     <div class="subtitle">
-
         Digite seu número de matrícula
-
     </div>
 
-
     <label for="registro">
-
         Número de matrícula
-
     </label>
-
 
     <input
         type="text"
@@ -213,49 +198,29 @@
         onkeydown="verificarEnter(event)"
     >
 
-
     <button
         id="botao"
         onclick="consultarNota()"
     >
-
         Consultar nota
-
     </button>
-
 
     <div id="resultado"></div>
 
-
     <div class="rodape">
-
         Consulta individual de nota
-
     </div>
-
 
 </div>
 
-
 <script>
-
 
     // ========================================================
     // CONFIGURAÇÃO DO SUPABASE
     // ========================================================
 
     const SUPABASE_URL =
-       "https://pkrekhjwzjeiuavtohqz.supabase.co";
-
-
-    /*
-     * COLE ABAIXO A SUA PUBLISHABLE KEY
-     *
-     * Ela começa com:
-     *
-     * sb_publishable_
-     *
-     */
+        "https://pkrekhjwzjeiuavtohqz.supabase.co";
 
     const SUPABASE_PUBLISHABLE_KEY =
         "sb_publishable__VcEz_agD8ZZxKUsltX4xQ_XaeQRS26";
@@ -278,155 +243,158 @@
 
     async function consultarNota() {
 
-
         const campo =
             document.getElementById("registro");
-
 
         const resultado =
             document.getElementById("resultado");
 
-
         const botao =
             document.getElementById("botao");
-
 
         const registro =
             campo.value.trim();
 
-
         resultado.innerHTML = "";
 
-
-        // ----------------------------------------------------
-        // VERIFICA CAMPO VAZIO
-        // ----------------------------------------------------
-
+        // Verifica campo vazio
         if (registro === "") {
-
             resultado.innerHTML =
                 '<div class="erro">' +
                 'Digite seu número de matrícula.' +
                 '</div>';
 
             campo.focus();
-
             return;
         }
 
-
-        // ----------------------------------------------------
-        // VERIFICA SE POSSUI SOMENTE NÚMEROS
-        // ----------------------------------------------------
-
+        // Verifica se possui somente números
         if (!/^[0-9]+$/.test(registro)) {
-
             resultado.innerHTML =
                 '<div class="erro">' +
                 'Digite somente números.' +
                 '</div>';
 
             campo.focus();
-
             return;
         }
 
-
-        // ----------------------------------------------------
-        // DESABILITA O BOTÃO
-        // ----------------------------------------------------
-
+        // Desabilita o botão
         botao.disabled = true;
-
         botao.innerText = "Consultando...";
 
+        try {
 
-        // ----------------------------------------------------
-        // CONSULTA O SUPABASE
-        // ----------------------------------------------------
+            // Consulta o Supabase
+            const { data, error } =
+                await supabaseClient.rpc(
+                    "consultar_nota",
+                    {
+                        p_registro: registro
+                    }
+                );
 
-        const { data, error } =
-            await supabaseClient.rpc(
-                "consultar_nota",
-                {
-                    p_registro: registro
+            if (error) {
+                console.error(error);
+                throw error;
+            }
+
+            // Matrícula não encontrada
+            if (!data || data.length === 0) {
+                resultado.innerHTML =
+                    '<div class="erro">' +
+                    'Número de matrícula não encontrado.' +
+                    '</div>';
+
+                return;
+            }
+
+            // Obtém os resultados
+            const aluno = data[0];
+
+            // Formata valores numéricos
+            function formatarNota(valor) {
+
+                if (valor === null || valor === undefined) {
+                    return "N/A";
                 }
-            );
 
+                return Number(valor)
+                    .toFixed(2)
+                    .replace(".", ",");
+            }
 
-        // ----------------------------------------------------
-        // REATIVA O BOTÃO
-        // ----------------------------------------------------
+            const p1 = formatarNota(aluno.p1);
+            const p2 = formatarNota(aluno.p2);
 
-        botao.disabled = false;
+            const seminario =
+                aluno.seminario === null ||
+                aluno.seminario === undefined ||
+                aluno.seminario === ""
+                    ? "N/A"
+                    : aluno.seminario === "N/A"
+                        ? "N/A"
+                        : formatarNota(aluno.seminario);
 
-        botao.innerText = "Consultar nota";
+            const media = formatarNota(aluno.media);
 
+            const situacao =
+                aluno.situacao || "Não informada";
 
-        // ----------------------------------------------------
-        // VERIFICA ERRO
-        // ----------------------------------------------------
+            // Mostra os resultados
+            resultado.innerHTML = `
+                <div class="resultados">
 
-        if (error) {
-    console.error(error);
+                    <h2>Resultado acadêmico</h2>
 
-    resultado.innerHTML =
-        '<div class="erro">' +
-        '<strong>Erro técnico:</strong><br><br>' +
-        'Código: ' + (error.code || 'não informado') +
-        '<br><br>' +
-        'Mensagem: ' + (error.message || 'não informada') +
-        '<br><br>' +
-        'Detalhes: ' + (error.details || 'não informado') +
-        '<br><br>' +
-        'Sugestão: ' + (error.hint || 'não informada') +
-        '</div>';
+                    <div class="linha-resultado">
+                        <span>Nota da P1</span>
+                        <strong>${p1}</strong>
+                    </div>
 
-    return;
-}
+                    <div class="linha-resultado">
+                        <span>Nota da P2</span>
+                        <strong>${p2}</strong>
+                    </div>
 
+                    <div class="linha-resultado">
+                        <span>Nota do seminário</span>
+                        <strong>${seminario}</strong>
+                    </div>
 
-        // ----------------------------------------------------
-        // MATRÍCULA NÃO ENCONTRADA
-        // ----------------------------------------------------
+                    <div class="linha-resultado">
+                        <span>Média antes do exame</span>
+                        <strong>${media}</strong>
+                    </div>
 
-        if (!data || data.length === 0) {
+                    <div class="linha-situacao">
+                        <span>Situação</span>
+                        <strong>${situacao}</strong>
+                    </div>
+
+                </div>
+            `;
+
+        } catch (error) {
+
+            console.error(error);
 
             resultado.innerHTML =
                 '<div class="erro">' +
-                'Número de matrícula não encontrado.' +
+                '<strong>Erro ao realizar a consulta.</strong>' +
+                '<br><br>' +
+                'Código: ' + (error.code || "não informado") +
+                '<br><br>' +
+                'Mensagem: ' + (error.message || "não informada") +
                 '</div>';
 
-            return;
+        } finally {
+
+            // Reativa o botão
+            botao.disabled = false;
+            botao.innerText = "Consultar nota";
+
         }
-
-
-        // ----------------------------------------------------
-        
-        // OBTÉM AS NOTAS
-
-        const p1 = Number(data[0].p1);
-        const p2 = Number(data[0].p2);
-
-
-        // FORMATA AS NOTAS
-
-        const p1Formatada =
-            p1.toFixed(2).replace(".", ",");
-
-        const p2Formatada =
-            p2.toFixed(2).replace(".", ",");
-
-
-        // MOSTRA AS DUAS NOTAS
-
-        resultado.innerHTML =
-            '<div class="nota">' +
-                '<div>Nota da P1: ' + p1Formatada + '</div>' +
-                '<div style="margin-top: 15px;">Nota da P2: ' +
-                p2Formatada + '</div>' +
-            '</div>';
-
     }
 
 
@@ -437,17 +405,12 @@
     function verificarEnter(event) {
 
         if (event.key === "Enter") {
-
             consultarNota();
-
         }
 
     }
 
-
 </script>
 
-
 </body>
-
 </html>
